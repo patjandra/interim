@@ -8,3 +8,7 @@ build/
 .vercel
 .vite
 coverage/
+images
+
+# TS incremental build cache
+*.tsbuildinfo

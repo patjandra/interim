@@ -1,0 +1,42 @@
+{
+  "name": "previsit-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/backend/src/index.js",
+    "seed": "tsx ../scripts/seed.ts",
+    "seed:directory": "tsx scripts/seed-directory-patients.ts",
+    "seed:preston": "tsx scripts/seed-preston.ts",
+    "seed:demo": "tsx scripts/seed-demo-data.ts",
+    "seed:all": "npm run seed && npm run seed:preston && npm run seed:demo",
+    "sim": "tsx ../scripts/simulate-checkin.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.40.0",
+    "@arizeai/openinference-instrumentation-anthropic": "^0.1.13",
+    "@arizeai/openinference-semantic-conventions": "^2.5.0",
+    "@deepgram/sdk": "^4.11.2",
+    "@grpc/grpc-js": "^1.14.4",
+    "@opentelemetry/exporter-trace-otlp-grpc": "^0.219.0",
+    "@opentelemetry/resources": "^2.8.0",
+    "@opentelemetry/sdk-trace-node": "^2.8.0",
+    "@opentelemetry/semantic-conventions": "^1.39.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "redis": "^4.7.0",
+    "the-token-company": "^0.3.2",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.10.0",
+    "@types/ws": "^8.5.13",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}
