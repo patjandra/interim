@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { Navigate, useParams, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { getPatient } from "../lib/patients";
+import { getDoctor } from "../lib/doctorAuth";
 import type { CheckIn, Patient, PhysicianSummary } from "../../../shared/types";
 import StatusBadge from "../components/StatusBadge";
 import FlagBadge from "../components/FlagBadge";
@@ -173,6 +174,9 @@ export default function DoctorDashboard() {
   const patientDob       = apiPatient?.dob ?? demo?.dob ?? null;
   const patientCondition = apiPatient?.diagnosis ?? demo?.condition ?? "";
   const patientNextVisit = apiPatient?.nextAppointment ?? demo?.nextVisit ?? null;
+
+  // Gate the dashboard behind doctor sign-in (mirrors the patient /login guard).
+  if (!getDoctor()) return <Navigate to="/doctor-login" replace />;
 
   if (loading && !summary) {
     return (

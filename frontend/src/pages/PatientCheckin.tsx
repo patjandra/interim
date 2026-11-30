@@ -9,41 +9,19 @@ import VoiceRecorder from "../components/VoiceRecorder";
 import PatientTopBar from "../components/PatientTopBar";
 import type { ChatMessage } from "../components/AIConversation";
 import type { Patient } from "../../../shared/types";
+import { followupStepsFor } from "../../../shared/followups";
 
 type Phase = "ready" | "recording" | "processing" | "followup" | "done";
 type Mode = "voice" | "text";
 
 const DOCTOR = "Dr. Miller";
 
-// Follow-ups are asked ONE metric at a time, highest priority first. MetricKey
-// order (pain → fatigue → swelling → stiffness → medication) is the priority
-// order, and missingMetrics preserves it, so missing[0] is the top unanswered gap.
-//
-// Each metric has STAGED questions: a gentle presence question first, then a
-// precise detail question if they confirm but don't give a specific value. The
-// stage advances per re-ask of the same metric (see askStage below). A "no" to a
-// presence question records the metric as absent server-side, so we move on.
-const FOLLOWUP_STEPS: Record<string, string[]> = {
-  pain: [
-    "Have you had any joint pain today?",
-    "On a scale of 0 to 10, what number best matches that pain?",
-  ],
-  fatigue: [
-    "How have your energy levels been today: low, moderate, or high? Low means very fatigued.",
-  ],
-  swelling: [
-    "Did you notice any joint swelling today?",
-    "Would you say that swelling is mild or significant?",
-  ],
-  "morning stiffness": [
-    "Did you wake up with any stiffness this morning?",
-    "About how many minutes did it last before it eased up?",
-  ],
-  "medication adherence": [
-    "Were you able to take your medication today?",
-    "Did you take the full dose exactly as prescribed, yes or no?",
-  ],
-};
+// Follow-ups are asked ONE topic at a time, highest priority first. missingTopics
+// is priority-ordered, so missing[0] is the top unanswered gap. The staged
+// questions per topic come from the shared, ailment-agnostic generator
+// (followupStepsFor): a gentle presence question first, then the precise question
+// that yields the value the doctor needs (e.g. pain -> a 0-10 rating). The stage
+// advances per re-ask of the same topic (see askCount below).
 
 const GREETING = "Hi! Tell me how you've been feeling since your last visit.";
 const newGreeting = (): ChatMessage => ({ id: "greeting", role: "ai", text: GREETING });
@@ -209,9 +187,7 @@ export default function PatientCheckin({ loginOnly = false }: { loginOnly?: bool
         // Escalate: stage = how many times we've already asked this metric,
         // clamped to the last (detail) question so it never overflows.
         const normalizedTarget = target.toLocaleLowerCase("en-US");
-        const steps = FOLLOWUP_STEPS[normalizedTarget] ?? [
-          `How has your ${target.toLocaleLowerCase("en-US")} been since your last check-in?`,
-        ];
+        const steps = followupStepsFor(target);
         const stage = Math.min(askCount.current[normalizedTarget] ?? 0, steps.length - 1);
         askCount.current[normalizedTarget] = (askCount.current[normalizedTarget] ?? 0) + 1;
         const q = steps[stage];

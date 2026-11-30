@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { DEMO_PATIENTS, type DemoPatient, type InterimStatus } from "../lib/patients";
 import { api } from "../lib/api";
 import type { Patient } from "../../../shared/types";
 import DoctorTopBar from "../components/DoctorTopBar";
+import { getDoctor } from "../lib/doctorAuth";
+import { AILMENT_NAMES, symptomsForAilments } from "../../../shared/ailments";
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -145,6 +147,9 @@ export default function DoctorDirectory() {
   const handleQuery  = (v: string)      => { setQuery(v);  setPage(1); };
   const handleFilter = (v: FilterKey)   => { setFilter(v); setPage(1); };
   const handleSort   = (v: SortKey)     => { setSortBy(v); setPage(1); };
+
+  // Gate the directory behind doctor sign-in (mirrors the patient /login guard).
+  if (!getDoctor()) return <Navigate to="/doctor-login" replace />;
 
   return (
     <div className="min-h-screen">
@@ -363,22 +368,34 @@ function NewPatientModal({
   const [form, setForm] = useState({
     name: "",
     dob: "",
-    diagnosis: "",
     lastAppointment: "",
     nextAppointment: "",
   });
+  const [ailments, setAilments] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const update = (field: keyof typeof form, value: string) =>
     setForm((current) => ({ ...current, [field]: value }));
 
+  const toggleAilment = (name: string) =>
+    setAilments((current) =>
+      current.includes(name) ? current.filter((a) => a !== name) : [...current, name],
+    );
+
+  // The selected ailments decide which symptoms the patient is tracked/prompted on.
+  const trackedSymptoms = symptomsForAilments(ailments);
+  const incomplete = Object.values(form).some((value) => !value.trim()) || ailments.length === 0;
+
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setSaving(true);
     setError(null);
     try {
-      onCreated(await api.createPatient(form));
+      // Diagnosis is the selected conditions; tracked params are their symptoms.
+      const patient = await api.createPatient({ ...form, diagnosis: ailments.join(", ") });
+      await api.setTrackedParams(patient.id, trackedSymptoms).catch(() => {});
+      onCreated(patient);
     } catch (err) {
       setError(String(err).includes("409") ? "A patient with this name and date of birth already exists." : "Could not create the patient.");
     } finally {
@@ -408,9 +425,37 @@ function NewPatientModal({
         <div className="grid grid-cols-2 gap-3">
           <Field label="Full name" value={form.name} onChange={(v) => update("name", v)} span />
           <Field label="Date of birth" type="date" value={form.dob} onChange={(v) => update("dob", v)} />
-          <Field label="Condition" value={form.diagnosis} onChange={(v) => update("diagnosis", v)} />
           <Field label="Last appointment" type="date" value={form.lastAppointment} onChange={(v) => update("lastAppointment", v)} />
           <Field label="Next appointment" type="date" value={form.nextAppointment} onChange={(v) => update("nextAppointment", v)} />
+        </div>
+
+        <div className="mt-4">
+          <span className="text-[12px] font-medium text-ink-600">Conditions</span>
+          <p className="text-[11px] text-ink-400 mb-2">Selected conditions set the symptoms this patient is tracked and prompted on.</p>
+          <div className="flex flex-wrap gap-2">
+            {AILMENT_NAMES.map((name) => {
+              const on = ailments.includes(name);
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => toggleAilment(name)}
+                  className={`px-3 py-1.5 rounded-full border text-[12px] font-medium transition-colors ${
+                    on
+                      ? "bg-indigo-500 border-indigo-500 text-white"
+                      : "bg-white border-clay text-ink-600 hover:bg-sand"
+                  }`}
+                >
+                  {name}
+                </button>
+              );
+            })}
+          </div>
+          {trackedSymptoms.length > 0 && (
+            <p className="mt-2 text-[11px] text-ink-500">
+              Tracks {trackedSymptoms.length} topics: {trackedSymptoms.join(", ")}
+            </p>
+          )}
         </div>
 
         {error && <p className="mt-3 text-[13px] text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">{error}</p>}
@@ -421,7 +466,7 @@ function NewPatientModal({
           </button>
           <button
             type="submit"
-            disabled={saving || Object.values(form).some((value) => !value.trim())}
+            disabled={saving || incomplete}
             className="px-5 py-2 rounded-xl bg-indigo-500 text-white text-[13px] font-medium hover:bg-indigo-600 disabled:opacity-40"
           >
             {saving ? "Creating…" : "Create patient"}

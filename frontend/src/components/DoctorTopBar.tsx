@@ -1,10 +1,9 @@
 import { useNavigate } from "react-router-dom";
-
-const DOCTOR_NAME = "Dr. Miller";
+import { getDoctor, logoutDoctor, doctorInitials } from "../lib/doctorAuth";
 
 // Sticky app bar shared by the doctor-facing pages: brand (→ directory) on the
-// left, an account chip on the right. A search is rendered only when a page
-// passes `onChange` (the directory has its own in-page search, so it doesn't).
+// left, an account chip + Log out on the right. A search is rendered only when a
+// page passes `onChange` (the directory has its own in-page search, so it doesn't).
 export default function DoctorTopBar({
   value,
   onChange,
@@ -13,6 +12,14 @@ export default function DoctorTopBar({
   onChange?: (v: string) => void;
 }) {
   const navigate = useNavigate();
+  const doctor = getDoctor();
+  const name = doctor?.name ?? "Dr. Miller";
+  const specialty = doctor?.specialty ?? "Rheumatology";
+
+  const logout = () => {
+    logoutDoctor();
+    navigate("/doctor-login", { replace: true });
+  };
 
   return (
     <header className="sticky top-0 z-30 border-b border-clay/70 bg-white/85 backdrop-blur-md">
@@ -48,12 +55,19 @@ export default function DoctorTopBar({
 
         <div className="shrink-0 flex items-center gap-2.5 pl-1">
           <div className="text-right hidden md:block leading-tight">
-            <p className="text-[13px] font-medium text-ink-900">{DOCTOR_NAME}</p>
-            <p className="text-[11px] text-ink-400">Rheumatology</p>
+            <p className="text-[13px] font-medium text-ink-900">{name}</p>
+            <p className="text-[11px] text-ink-400">{specialty}</p>
           </div>
           <div className="w-9 h-9 rounded-full bg-indigo-500 text-white grid place-items-center text-[13px] font-semibold shadow-soft">
-            DM
+            {doctorInitials(name)}
           </div>
+          <button
+            type="button"
+            onClick={logout}
+            className="ml-1 text-[12px] font-semibold text-ink-600 hover:text-red-500 transition-colors"
+          >
+            Log out
+          </button>
         </div>
       </div>
     </header>

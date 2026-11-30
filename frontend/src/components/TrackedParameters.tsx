@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { AILMENT_NAMES, isAilmentActive, toggleAilment } from "../../../shared/ailments";
 
 const COMMON = [
   "Pain",
@@ -38,6 +39,12 @@ export default function TrackedParameters({ patientId }: { patientId: string }) 
     setSelected((s) =>
       s.includes(metric) ? s.filter((x) => x !== metric) : [...s, metric],
     );
+    setDirty(true);
+  };
+
+  // Toggling a condition bulk add/removes its symptoms from the tracked list.
+  const toggleCondition = (name: string) => {
+    setSelected((s) => toggleAilment(name, s));
     setDirty(true);
   };
 
@@ -86,6 +93,30 @@ export default function TrackedParameters({ patientId }: { patientId: string }) 
         <p className="text-[13px] text-ink-500 leading-relaxed">
           Checked items are actively tracked; everything else is captured only if mentioned.
         </p>
+      </div>
+
+      {/* Conditions: toggling one adds/removes its symptoms from the tracked set. */}
+      <div className="mb-4">
+        <p className="text-[12px] font-medium text-ink-600 mb-2">Conditions</p>
+        <div className="flex flex-wrap gap-2">
+          {AILMENT_NAMES.map((name) => {
+            const on = isAilmentActive(name, selected);
+            return (
+              <button
+                key={name}
+                type="button"
+                onClick={() => toggleCondition(name)}
+                className={`px-3 py-1.5 rounded-full border text-[12px] font-medium transition-colors ${
+                  on
+                    ? "bg-indigo-500 border-indigo-500 text-white"
+                    : "bg-white border-clay text-ink-600 hover:bg-sand"
+                }`}
+              >
+                {name}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Standard and doctor-added parameters share one consistent grid. */}

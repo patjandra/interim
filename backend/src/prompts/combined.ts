@@ -14,6 +14,8 @@ export interface CombinedResult {
   coveredMetrics: string[];
   missingMetrics: string[];
   ambiguousMetrics: string[];
+  // Custom tracked params the patient mentioned but left vague (no concrete value).
+  ambiguousTracked: string[];
   followUpQuestion: string | null;
   patientQuote: string | null;
 }
@@ -29,9 +31,15 @@ export function combinedPrompt(transcript: string, trackedParams: string[] = [],
   const customSection = custom.length > 0
     ? `\nAdditional tracked parameters assigned by this patient's doctor — listen for these too:
 ${custom.map((p) => `- ${p}`).join("\n")}
-For each additional parameter, put a short, faithful summary of the patient's answer
-in trackedFindings. Use null only when they did not answer that topic. Do not invent
-scores or clinical interpretations.\n`
+For each additional parameter:
+- Record a value in trackedFindings ONLY when the patient gives a clear, specific answer:
+  a 0 to 10 rating when the topic is a symptom that can be rated, a clear yes/no, or a
+  definite description (e.g. "slept well", "no appetite"). Put a short faithful summary there.
+- If they mention the topic but stay vague or qualitative ("okay", "not great", "up and
+  down", "rough") WITHOUT a specific value, leave that parameter null in trackedFindings
+  AND add its exact name to ambiguousTracked, so we ask a precise follow-up.
+- Use null and omit it from ambiguousTracked only when they did not mention that topic.
+Never invent scores or clinical interpretations.\n`
     : "";
 
   // Build the tracked_findings schema for the JSON output.
@@ -119,6 +127,7 @@ ${trackedFindingsSchema}
   "coveredMetrics": [],
   "missingMetrics": [],
   "ambiguousMetrics": [],
+  "ambiguousTracked": [],
   "followUpQuestion": null,
   "patientQuote": null
 }`;

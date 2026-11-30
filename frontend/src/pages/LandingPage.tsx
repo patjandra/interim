@@ -41,7 +41,7 @@ export default function LandingPage() {
           </Link>
 
           <Link
-            to="/doctor"
+            to="/doctor-login"
             className="card group p-5 text-left hover:border-indigo-300 hover:-translate-y-0.5 transition-all"
           >
             <div className="w-10 h-10 rounded-xl bg-sand text-ink-600 grid place-items-center mb-4">
@@ -51,7 +51,7 @@ export default function LandingPage() {
                 <path d="M9 12h6M12 9v6" />
               </svg>
             </div>
-            <h2 className="text-[15px] font-semibold text-ink-900">Doctor dashboard</h2>
+            <h2 className="text-[15px] font-semibold text-ink-900">Doctor login</h2>
             <p className="mt-1 text-[13px] leading-relaxed text-ink-500">
               Review patient trends, tracked topics, alerts, and generated Interims.
             </p>

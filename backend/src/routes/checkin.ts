@@ -61,15 +61,21 @@ function topicCoverage(
   metrics: CheckInMetrics,
   trackedFindings: Record<string, string | null> | undefined,
   ambiguousMetrics: MetricKey[],
+  ambiguousTracked: string[] = [],
 ) {
   const coveredTopics = topics.filter((topic) => {
     const metric = metricForTopic(topic);
     return metric ? hasValue(metrics[metric].value) : hasValue(trackedFindings?.[topic]);
   });
   const missingTopics = topics.filter((topic) => !coveredTopics.includes(topic));
+  // A custom (free-text) topic is ambiguous when the model flagged it as
+  // mentioned-but-vague; a standard topic uses its metric's ambiguous flag.
+  const ambiguousTrackedSet = new Set(ambiguousTracked.map((t) => t.trim().toLocaleLowerCase("en-US")));
   const ambiguousTopics = missingTopics.filter((topic) => {
     const metric = metricForTopic(topic);
-    return metric ? ambiguousMetrics.includes(metric) : false;
+    return metric
+      ? ambiguousMetrics.includes(metric)
+      : ambiguousTrackedSet.has(topic.trim().toLocaleLowerCase("en-US"));
   });
   return { requiredTopics: topics, coveredTopics, missingTopics, ambiguousTopics };
 }
@@ -142,7 +148,7 @@ router.post("/", async (req, res) => {
       coveredMetrics: checkin.coveredMetrics,
       missingMetrics: checkin.missingMetrics,
       ambiguousMetrics,
-      ...topicCoverage(trackedParams, metrics, checkin.trackedFindings, ambiguousMetrics),
+      ...topicCoverage(trackedParams, metrics, checkin.trackedFindings, ambiguousMetrics, result.ambiguousTracked ?? []),
       followUpQuestion: result.followUpQuestion,
     });
   } catch (e) {
@@ -174,7 +180,7 @@ router.post("/:id/followup", async (req, res) => {
       coveredMetrics: existing.coveredMetrics,
       missingMetrics: existing.missingMetrics,
       ambiguousMetrics,
-      ...topicCoverage(trackedParams, merged, existing.trackedFindings, ambiguousMetrics),
+      ...topicCoverage(trackedParams, merged, existing.trackedFindings, ambiguousMetrics, result.ambiguousTracked ?? []),
       followUpQuestion: result.followUpQuestion,
     });
   } catch (e) {
