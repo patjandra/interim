@@ -1,3 +1,4 @@
+import "../src/env.js";
 import { connectRedis, redis, setPatient, clearPatientCheckins } from "../src/services/redis.js";
 import { randomUUID } from "crypto";
 

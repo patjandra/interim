@@ -8,7 +8,11 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/backend/src/index.js",
     "seed": "tsx ../scripts/seed.ts",
-    "seed:directory": "tsx scripts/seed-directory-patients.ts"
+    "seed:directory": "tsx scripts/seed-directory-patients.ts",
+    "seed:preston": "tsx scripts/seed-preston.ts",
+    "seed:demo": "tsx scripts/seed-demo-data.ts",
+    "seed:all": "npm run seed && npm run seed:preston && npm run seed:demo",
+    "sim": "tsx ../scripts/simulate-checkin.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.40.0",
